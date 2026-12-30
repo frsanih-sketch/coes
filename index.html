@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>كويزات تفاعلية: المحاضرة 3 — درجة الحرارة والانتقال الحراري</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-primary: #0b1220;
+      --bg-card: #111c33;
+      --text-primary: #f1f5f9;
+      --accent: #38bdf8;
+    }
+    body {
+      font-family: 'Cairo', 'Inter', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top right, #0f294a 0%, #0b1220 55%, #070c16 100%);
+      color: #f1f5f9;
+      min-height: 100vh;
+    }
+    .ltr-math {
+      direction: ltr;
+      unicode-bidi: isolate;
+      font-family: 'Inter', monospace;
+      font-weight: 600;
+    }
+    .glass-card {
+      background: rgba(17, 28, 51, 0.88);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+    }
+    .option-btn {
+      transition: transform 0.12s ease, border-color 0.15s ease, background-color 0.15s ease;
+    }
+    .option-btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+    }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff; color: #000; }
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-sky-400 selection:text-slate-950">
+  <div id="app" class="max-w-6xl mx-auto px-4 py-6 sm:py-8">
+    <!-- Top Header -->
+    <header class="glass-card rounded-2xl p-5 sm:p-6 mb-6 shadow-xl">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div>
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-500/15 border border-sky-400/30 text-sky-300 text-xs sm:text-sm font-semibold mb-2">
+            <span>Lecture 3</span>
+            <span>•</span>
+            <span>الشرائح 1–28</span>
+          </div>
+          <h1 class="text-xl sm:text-2xl lg:text-3xl font-extrabold text-white leading-tight">
+            كويزات تفاعلية: المحاضرة 3 — درجة الحرارة والانتقال الحراري
+          </h1>
+          <p class="text-slate-300 text-sm mt-1">
+            مراجعة تفاعلية شاملة مع شرح مستند إلى الشرائح، حفظ تلقائي للتقدم، ومراجعة للأخطاء.
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 sm:gap-3 no-print">
+          <button id="homeBtn" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 text-sm font-bold transition">
+            القائمة الرئيسية
+          </button>
+          <button id="resetAllBtn" class="px-4 py-2.5 rounded-xl bg-rose-950/70 hover:bg-rose-900 border border-rose-700/60 text-rose-200 text-sm font-bold transition">
+            إعادة ضبط التقدم
+          </button>
+        </div>
+      </div>
+
+      <!-- Overall Progress Bar -->
+      <div class="mt-5 pt-4 border-t border-slate-700/60">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-slate-300 mb-2">
+          <span>التقدم الكلي في كويزات المحاضرة</span>
+          <span id="overallStats" class="font-bold text-sky-300">0 / 6 مكتمل</span>
+        </div>
+        <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+          <div id="overallProgressBar" class="h-full bg-gradient-to-l from-sky-400 to-emerald-400 rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main id="mainContent"></main>
+
+    <!-- Toast / Notification Banner (no alert/confirm) -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden px-5 py-3 rounded-xl bg-slate-900 border border-sky-400/50 text-sky-200 text-sm font-semibold shadow-2xl"></div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'lecture3_thermal_quizzes_v1';
+
+      // Quiz definitions strictly aligned with the provided slides (Pages 1-28)
+      const QUIZZES = [
+        {
+          id: 'quiz1',
+          title: 'الطقس والمناخ والانتقال الحراري',
+          subtitle: 'Weather, Climate, Kinetic/Internal Energy, Heat',
+          slides: 'الشرائح 1، 5–9',
+          description: 'اختبار حول تعريف الطقس وعناصره، المناخ، الطاقة الحركية ودرجة الحرارة، والانتقال الحراري والطاقة الداخلية.',
+          questions: [
+            {
+              id: 'q1_1',
+              slide: 'الشريحة 6',
+              question: 'ما هو التعريف الصحيح للطقس (Weather) وفق المحاضرة؟',
+              options: [
+                'معدل عناصر الطقس في منطقة معينة خلال عقود',
+                'حالة الجو في وقت معين',
+                'الطاقة الناتجة عن حركة الجزيئات داخل الجسم',
+                'انتقال الأشعة الكهرومغناطيسية في الفراغ'
+              ],
+              answer: 1,
+              explanation: 'في الشريحة 6، يُعرّف الطقس (Weather) بأنه حالة الجو في وقت معين، ويشمل درجة الحرارة، الضغط الجوي، الرطوبة، حالة السحب، الهطول، الرؤية، والرياح.'
+            },
+            {
+              id: 'q1_2',
+              slide: 'الشرائح 5، 7',
+              question: 'أي مما يلي يُعد من خصائص المناخ (Climate) كما ورد في الشرائح؟',
+              options: [
+                'يُقاس لحظياً في ساعة واحدة فقط',
+                'معدل لأي عنصر من عناصر الطقس في مدة زمنية معينة ويشمل الظواهر الشديدة والتغير المناخي',
+                'يقتصر على قياس سرعة الرياح فقط',
+                'لا يشمل العصور الجليدية وغير الجليدية'
+              ],
+              answer: 1,
+              explanation: 'المناخ هو معدل لأي عنصر من عناصر الطقس في مدة زمنية معينة، ويمكن أن يشمل الظواهر الشديدة (الجفاف، الموجات الحارة والباردة) والتغير المناخي.'
+            },
+            {
+              id: 'q1_3',
+              slide: 'الشريحة 8',
+              question: 'ماذا تمثل درجة الحرارة (Temperature) من حيث الطاقة الحركية؟',
+              options: [
+                'مجموع الطاقة الكامنة في الروابط الكيميائية فقط',
+                'مؤشراً على مدى حركة الذرات والجزيئات داخل الجسم ومقياساً لبرودته أو سخونته',
+                'كمية الحرارة المفقودة بالإشعاع فقط',
+                'ثابتاً يساوي 273.16 دائماً'
+              ],
+              answer: 1,
+              explanation: 'توضح الشريحة 8 أن الطاقة داخل أي جسم هي نتيجة لحركته، ودرجة الحرارة مؤشر على مدى حركة الذرات والجزيئات ومقياس لطاقتها الحركية.'
+            },
+            {
+              id: 'q1_4',
+              slide: 'الشريحة 9',
+              question: 'ماذا يحدث للطاقة بعد انتقال الحرارة من جسم ساخن (A) إلى جسم أبرد (B) متلامسين؟',
+              options: [
+                'تتلاشى تماماً بمجرد تساوي الدرجات',
+                'تتحول بالكامل إلى طاقة مغناطيسية',
+                'تظل موجودة ومخزنة كطاقة داخلية (internal energy)',
+                'تنتقل من B إلى A تلقائياً'
+              ],
+              answer: 2,
+              explanation: 'الانتقال الحراري هو تدفق الطاقة بسبب اختلاف درجات الحرارة، وبعد الانتقال تظل مخزنة كطاقة داخلية (internal energy).'
+            },
+            {
+              id: 'q1_5',
+              slide: 'الشريحة 6',
+              question: 'أي عنصر من العناصر التالية ليس ضمن القائمة المذكورة لعناصر الطقس في الشريحة 6؟',
+              options: [
+                'الرطوبة والهطول',
+                'الرؤية وحالة السحب',
+                'الضغط الجوي والرياح',
+                'ثابت ستيفان-بولتزمان'
+              ],
+              answer: 3,
+              explanation: 'عناصر الطقس في الشريحة 6 هي: درجة الحرارة، الضغط الجوي، الرطوبة، حالة السحب، الهطول، الرؤية، والرياح.'
+            }
+          ]
+        },
+        {
+          id: 'quiz2',
+          title: 'طبقات الغلاف الجوي والأيونوسفير',
+          subtitle: 'Thermosphere, Mesosphere, Stratosphere, Troposphere, Ionosphere',
+          slides: 'الشرائح 2–4',
+          description: 'اختبار حول التركيب الحراري للغلاف الجوي، الارتفاعات والمدى الحراري، وخصائص طبقة الأيونوسفير.',
+          questions: [
+            {
+              id: 'q2_1',
+              slide: 'الشريحة 2',
+              question: 'ما هو الارتفاع والمدى الحراري المذكور لطبقة التروبوسفير (Troposphere)؟',
+              options: [
+                'من السطح إلى ~12 كم، وحرارتها تقريباً -20 إلى -60 °C (وتقل مع الارتفاع)',
+                'من ~12 إلى ~50 كم، وحرارتها -60 إلى ~0 °C',
+                'من ~50 إلى ~85 كم، وحرارتها ~0 إلى -90 °C',
+                '~85 كم فأعلى، وحرارتها -90 إلى >40 °C'
+              ],
+              answer: 0,
+              explanation: 'في الشريحة 2: التروبوسفير تمتد من السطح إلى ~12 كم، يكون التسخين فيها عن طريق سطح الأرض، وتقل درجة الحرارة مع الارتفاع.'
+            },
+            {
+              id: 'q2_2',
+              slide: 'الشريحة 2',
+              question: 'في أي طبقة تزيد درجة الحرارة مع الارتفاع ويحدها من الأعلى الستراتوبوز؟',
+              options: [
+                'التروبوسفير (Troposphere)',
+                'الستراتوسفير (Stratosphere)',
+                'الميزوسفير (Mesosphere)',
+                'الأيونوسفير فقط'
+              ],
+              answer: 1,
+              explanation: 'الستراتوسفير (~12 إلى ~50 كم) تزيد فيها درجة الحرارة مع الارتفاع ويحدها من الأعلى الستراتوبوز.'
+            },
+            {
+              id: 'q2_3',
+              slide: 'الشريحة 2',
+              question: 'ما الذي يميز الثرموسفير (Thermosphere) وفق الشريحة 2؟',
+              options: [
+                'حد علوي واضح عند 85 كم بالضبط',
+                'درجات حرارة عالية ناتجة عن تسخين غازي الأكسجين والنيتروجين بأشعة الشمس ولا يوجد لها حد علوي معلوم',
+                'تقل فيها الحرارة باستمرار حتى الصفر المطلق',
+                'تقع بالكامل أسفل الستراتوسفير'
+              ],
+              answer: 1,
+              explanation: 'الثرموسفير (~85 كم فأعلى) تتميز بدرجات حرارة عالية ناتجة عن تسخين الأكسجين والنيتروجين بأشعة الشمس والتفاعلات عالية الطاقة، ولا حد علوي معلوم لها.'
+            },
+            {
+              id: 'q2_4',
+              slide: 'الشريحة 3',
+              question: 'ما الارتفاع الذي تقع فيه طبقة الأيونوسفير وما علاقتها بالطقس اليومي؟',
+              options: [
+                '0–12 كم وتتحكم مباشرة في الهطول اليومي',
+                '80–400 كم، تتقاطع مع الثرموسفير، مشحونة كهربائياً، وليس لها تأثير على طقسنا اليومي',
+                '50–85 كم، وهي مسؤولة عن تكوين السحب الركامية',
+                '400–1000 كم وتمنع وصول أشعة الشمس'
+              ],
+              answer: 1,
+              explanation: 'تقع الأيونوسفير بين 80 و400 كم، تتقاطع مع الثرموسفير، مشحونة كهربائياً، سبب رئيسي لظاهرة الأورورا، وليس لها تأثير على طقسنا اليومي.'
+            },
+            {
+              id: 'q2_5',
+              slide: 'الشريحة 3',
+              question: 'كيف تؤثر طبقات الأيونوسفير (D, E, F) على موجات الراديو AM بين النهار والليل؟',
+              options: [
+                'لا تؤثر مطلقاً على موجات الراديو',
+                'خلال النهار تمتص طبقة D بعض موجات AM فتضعفها، وفي الليل تعكس طبقة F الموجات فتصل لأماكن أبعد',
+                'خلال الليل تمتص طبقة F جميع موجات الراديو',
+                'طبقة D تعكس موجات AM لمسافات أبعد في النهار'
+              ],
+              answer: 1,
+              explanation: 'توضح الشريحة 3 أن موجات الراديو تنعكس بواسطة الأيونوسفير؛ نهاراً تمتص طبقة D بعض موجات AM فتضعفها، وليلاً تعكس طبقة F الموجات لتصل لأماكن أبعد.'
+            }
+          ]
+        },
+        {
+          id: 'quiz3',
+          title: 'مقاييس الحرارة والتحويلات',
+          subtitle: 'Fahrenheit, Celsius, Kelvin & Conversion Formulas',
+          slides: 'الشرائح 1، 10–14',
+          description: 'اختبار حول نقاط التجمد والغليان، تقسيم التدريجات، الصفر المطلق، وصيغ التحويل بين الوحدات.',
+          questions: [
+            {
+              id: 'q3_1',
+              slide: 'الشريحة 11',
+              question: 'ما نقاط التجمد والغليان للماء وعدد التقسيمات بينهما في مقياس الفهرنهايت (Fahrenheit)؟',
+              options: [
+                '0 و100؛ 100 تقسيم',
+                '32°F و212°F؛ 180 تقسيم',
+                '273.15 K و373.15 K؛ 180 تقسيم',
+                '0 و212؛ 100 تقسيم'
+              ],
+              answer: 1,
+              explanation: 'في الفهرنهايت: التجمد 32°F والغليان 212°F، وتُقسم المسافة بينهما إلى 180 درجة، ويُستخدم في الولايات المتحدة.'
+            },
+            {
+              id: 'q3_2',
+              slide: 'الشريحة 12',
+              question: 'أي وصف ينطبق على المقياس المئوي (Celsius) وفق الشريحة 12؟',
+              options: [
+                'مقياس عشري (10 ومضاعفاتها)، التجمد 0°C والغليان 100°C (100 تقسيم)',
+                'يبدأ من الصفر المطلق 0 K',
+                'يُقسم بين التجمد والغليان إلى 180 درجة',
+                'يُستخدم في الولايات المتحدة فقط'
+              ],
+              answer: 0,
+              explanation: 'المقياس المئوي عشري، درجة التجمد 0°C والغليان 100°C (100 درجة بينهما)، ويُستخدم في أغلب دول العالم وبعض التطبيقات العلمية.'
+            },
+            {
+              id: 'q3_3',
+              slide: 'الشريحة 13',
+              question: 'ماذا تعني درجة الصفر المطلق (0 K) في مقياس الكلفن (Kelvin)؟',
+              options: [
+                'درجة تجمد الماء النقي',
+                'أقل درجة حرارة ممكنة تكون فيها للذرات والجزيئات أقل طاقة ممكنة',
+                'درجة حرارة سطح الشمس',
+                'تساوي -100 °C'
+              ],
+              answer: 1,
+              explanation: 'يُسمى الكلفن المقياس المطلق (Absolute Scale)، و0 K هي الحالة التي تكون فيها حرارة المادة أقل ما يمكن وتصل الجزيئات لأقل طاقة.'
+            },
+            {
+              id: 'q3_4',
+              slide: 'الشريحة 14',
+              question: 'ما الصيغة الصحيحة للتحويل من المئوي (T_C) إلى الكلفن (T_K) في المحاضرة؟',
+              options: [
+                '<span class="ltr-math">T_K = T_C - 273.16</span>',
+                '<span class="ltr-math">T_K = T_C + 273.16</span>',
+                '<span class="ltr-math">T_K = (T_C × 1.8) + 32</span>',
+                '<span class="ltr-math">T_K = (5/9)(T_C - 32)</span>'
+              ],
+              answer: 1,
+              explanation: 'تنص الشريحة 14 على: <span class="ltr-math">T_K = T_C + 273.16</span>.'
+            },
+            {
+              id: 'q3_5',
+              slide: 'الشريحة 14',
+              question: 'باستخدام صيغة الشريحة 14، ما قيمة <span class="ltr-math">T_F</span> عندما تكون <span class="ltr-math">T_C = 100°C</span>؟',
+              options: [
+                '180 °F',
+                '212 °F',
+                '373.16 °F',
+                '132 °F'
+              ],
+              answer: 1,
+              explanation: 'بتطبيق <span class="ltr-math">T_F = (T_C × 1.8) + 32</span>: <span class="ltr-math">(100 × 1.8) + 32 = 212°F</span>.'
+            }
+          ]
+        },
+        {
+          id: 'quiz4',
+          title: 'الحرارة الكامنة وتغير حالات المادة',
+          subtitle: 'Latent Heat, Endothermic & Exothermic Transitions',
+          slides: 'الشرائح 15–18',
+          description: 'اختبار حول مفهوم الحرارة الكامنة والعمليات الماصة والطاردة للحرارة بين الحالات الصلبة والسائلة والغازية.',
+          questions: [
+            {
+              id: 'q4_1',
+              slide: 'الشريحة 15',
+              question: 'ما المقصود بالحرارة الكامنة (Latent Heat)؟',
+              options: [
+                'الفرق بين حرارة الشمس وحرارة الأرض',
+                'الطاقة الحرارية اللازمة لتغيير مادة من حالة إلى أخرى',
+                'سرعة انتقال الحرارة في المعادن فقط',
+                'الضغط الناتج عن تبخر الماء'
+              ],
+              answer: 1,
+              explanation: 'الحرارة الكامنة هي الطاقة الحرارية اللازمة لتغيير مادة من حالة إلى أخرى (مثل صلبة إلى سائلة أو غازية).'
+            },
+            {
+              id: 'q4_2',
+              slide: 'الشريحة 16',
+              question: 'في أي من الحالات التالية يتم امتصاص الحرارة من محيط المادة؟',
+              options: [
+                'التكثف والتجمد والترسيب',
+                'الذوبان، التبخر، والتسامي',
+                'التجمد فقط',
+                'الترسيب فقط'
+              ],
+              answer: 1,
+              explanation: 'توضح الشريحة 16 أن امتصاص الحرارة يحدث في: الذوبان (صلبة→سائلة)، التبخر (سائلة→غازية)، والتسامي (صلبة→غازية).'
+            },
+            {
+              id: 'q4_3',
+              slide: 'الشريحة 17',
+              question: 'أي عملية تمثل تحول المادة من الحالة الغازية إلى الحالة الصلبة مع إطلاق حرارة؟',
+              options: [
+                'التسامي',
+                'التبخر',
+                'الترسيب',
+                'الذوبان'
+              ],
+              answer: 2,
+              explanation: 'في الشريحة 17، يُطلق المحيط حرارة في: التكثف (غازية→سائلة)، التجمد (سائلة→صلبة)، والترسيب (غازية→صلبة).'
+            },
+            {
+              id: 'q4_4',
+              slide: 'الشرائح 16–18',
+              question: 'ما العلاقة العكسية الصحيحة بين عمليتي التسامي والترسيب؟',
+              options: [
+                'التسامي يطلق حرارة والترسيب يمتصها',
+                'التسامي يمتص حرارة (صلبة→غازية) والترسيب يطلق حرارة (غازية→صلبة)',
+                'كلاهما تحول من سائلة إلى غازية',
+                'لا علاقة بينهما في تغير حالات المادة'
+              ],
+              answer: 1,
+              explanation: 'التسامي تحول مباشر من صلبة إلى غازية بامتصاص الحرارة، بينما الترسيب تحول مباشر من غازية إلى صلبة بإطلاق الحرارة.'
+            }
+          ]
+        },
+        {
+          id: 'quiz5',
+          title: 'آليات نقل الحرارة وقوانين الإشعاع',
+          subtitle: 'Conduction, Convection, Radiation, Laws 1–3 & Stefan-Boltzmann',
+          slides: 'الشرائح 19–28',
+          description: 'اختبار حول التوصيل والحمل والإشعاع، الطيف الكهرومغناطيسي، إشعاع الأرض والشمس، وقوانين الإشعاع الثلاثة.',
+          questions: [
+            {
+              id: 'q5_1',
+              slide: 'الشريحة 20',
+              question: 'أي عبارة تصف التوصيل الحراري (Conduction) بدقة؟',
+              options: [
+                'انتقال الحرارة عبر الفراغ دون وسط',
+                'نقل الحرارة بالتصادم الجزيئي والتلامس؛ المعادن أفضل والهواء موصل ضعيف',
+                'الطريقة الأكثر شيوعاً في الغلاف الجوي عبر تيارات الماء والهواء',
+                'انبعاث الموجات القصيرة من الشمس فقط'
+              ],
+              answer: 1,
+              explanation: 'التوصيل هو نقل الحرارة بالتصادم الجزيئي بين جسمين متلامسين؛ المعادن موصل أفضل والهواء لا يوصل الحرارة بشكل جيد.'
+            },
+            {
+              id: 'q5_2',
+              slide: 'الشريحة 21',
+              question: 'ما هي طريقة الانتقال الحراري الأكثر شيوعاً في الغلاف الجوي؟',
+              options: [
+                'التوصيل (Conduction)',
+                'الحمل (Convection)',
+                'التبريد الإشعاعي فقط',
+                'التسامي'
+              ],
+              answer: 1,
+              explanation: 'الحمل (Convection) ينقل الحرارة عبر تحريك الموائع (الماء أو الهواء) وهو طريقة الانتقال الحراري الأكثر شيوعاً في الغلاف الجوي.'
+            },
+            {
+              id: 'q5_3',
+              slide: 'الشرائح 24–25',
+              question: 'ما سرعة الأشعة الكهرومغناطيسية، وبماذا يتميز إشعاع الأرض مقارنة بالشمس؟',
+              options: [
+                '300,000 كم/ثانية؛ والأرض تبعث أشعة طويلة الموجة (Longwave) أكثر من 95% منها بين 2.5 و30 ميكرومتر',
+                '300 كم/ثانية؛ والأرض تبعث أشعة أقصر موجة من الشمس',
+                '3,000 كم/ثانية؛ ولا تبعث الأرض أي إشعاع',
+                '300,000 كم/ثانية؛ وكلاهما متساويان في الطول الموجي'
+              ],
+              answer: 0,
+              explanation: 'تسير الأشعة الكهرومغناطيسية بسرعة 300,000 كم/ثانية، وتبعث الأرض إشعاعاً طويل الموجة (Longwave) أكثر من 95% منه تحت الحمراء بين 2.5 و30 ميكرومتر.'
+            },
+            {
+              id: 'q5_4',
+              slide: 'الشرائح 26–27',
+              question: 'وفق قوانين الإشعاع 1 و2، متى يتوقف الجسم عن بث الطاقة الإشعاعية؟',
+              options: [
+                'عند درجة تجمد الماء 0°C',
+                'عند الصفر المطلق عندما تتوقف الجزيئات عن الحركة (والأجسام الأكثر سخونة تشع موجات أقصر)',
+                'عندما يكون في الظل',
+                'لا يتوقف أبداً حتى عند 0 K'
+              ],
+              answer: 1,
+              explanation: 'جميع الأجسام تبعث طاقة إشعاعية باستمرار ما لم تكن عند الصفر المطلق، والأجسام الأكثر سخونة تشع إشعاعاً أقصر موجة.'
+            },
+            {
+              id: 'q5_5',
+              slide: 'الشريحة 28',
+              question: 'ما المعطيات والقيم الصحيحة المرتبطة بقانون ستيفان-بولتزمان (<span class="ltr-math">E = σT^4</span>) في الشريحة 28؟',
+              options: [
+                'الشمس ~6000 K والأرض ~289 K، وطاقة الشمس أكبر بـ 160,000 مرة من طاقة الأرض',
+                'الشمس ~289 K والأرض ~6000 K',
+                'طاقة الأرض أكبر بـ 160,000 مرة من طاقة الشمس',
+                'الثابت σ يساوي 5.67 × 10^8 بدون أس سالب'
+              ],
+              answer: 0,
+              explanation: 'في الشريحة 28: الشمس ~6000 K والأرض ~289 K، وطاقة الشمس أكبر بـ 160,000 مرة، و<span class="ltr-math">σ = 5.67 × 10^-8 W/m²K⁴</span>.'
+            }
+          ]
+        },
+        {
+          id: 'quiz6',
+          title: 'اختبار شامل',
+          subtitle: 'Comprehensive Quiz (All Slides 1–28)',
+          slides: 'جميع الشرائح',
+          description: 'اختبار مدمج يجمع أسئلة مختارة من جميع محاور المحاضرة الثالثة لقياس الاستيعاب الكامل.',
+          questions: [
+            {
+              id: 'q6_1',
+              slide: 'الشريحة 9',
+              question: 'إذا كان <span class="ltr-math">T_A &gt; T_B</span> وتلامس الجسمان، ففي أي اتجاه تتدفق الحرارة؟',
+              options: ['من B إلى A', 'من A إلى B', 'لا تتدفق إطلاقاً', 'عمودياً للأعلى فقط'],
+              answer: 1,
+              explanation: 'تنتقل الحرارة من الجسم الأعلى درجة حرارة (A) إلى الجسم الأقل درجة حرارة (B).'
+            },
+            {
+              id: 'q6_2',
+              slide: 'الشريحة 2',
+              question: 'أي طبقة تقع بين ~50 كم و~85 كم وتقل فيها الحرارة مع الارتفاع؟',
+              options: ['الستراتوسفير', 'الميزوسفير', 'الثرموسفير', 'التروبوسفير'],
+              answer: 1,
+              explanation: 'الميزوسفير (Mesosphere) تمتد من ~50 إلى ~85 كم وتقل فيها درجة الحرارة مع الارتفاع.'
+            },
+            {
+              id: 'q6_3',
+              slide: 'الشريحة 14',
+              question: 'ما صيغة التحويل من الفهرنهايت (<span class="ltr-math">T_F</span>) إلى المئوي (<span class="ltr-math">T_C</span>)؟',
+              options: [
+                '<span class="ltr-math">T_C = (5/9)(T_F - 32)</span>',
+                '<span class="ltr-math">T_C = (9/5)(T_F + 32)</span>',
+                '<span class="ltr-math">T_C = T_F + 273.16</span>',
+                '<span class="ltr-math">T_C = T_F × 1.8</span>'
+              ],
+              answer: 0,
+              explanation: 'الصيغة في الشريحة 14 هي: <span class="ltr-math">T_C = (5/9)(T_F - 32)</span>.'
+            },
+            {
+              id: 'q6_4',
+              slide: 'الشريحة 17',
+              question: 'تحول بخار الماء مباشرة إلى سائل يُسمى:',
+              options: ['تبخراً', 'تكثفاً', 'تسامياً', 'ترسيباً'],
+              answer: 1,
+              explanation: 'التكثف هو تحول المادة من الحالة الغازية إلى الحالة السائلة ويصاحبه إطلاق حرارة.'
+            },
+            {
+              id: 'q6_5',
+              slide: 'الشريحة 22',
+              question: 'ما آلية وصول الطاقة الشمسية إلى الأرض عبر الفضاء (الفراغ)؟',
+              options: ['التوصيل', 'الحمل', 'الإشعاع الشمسي', 'التبريد بالتلامس'],
+              answer: 2,
+              explanation: 'الإشعاع الشمسي (Radiation) ينتقل عبر الفضاء (الفراغ) وهو طريقة وصول الطاقة الشمسية للأرض.'
+            }
+          ]
+        }
+      ];
+
+      // State management with localStorage
+      function loadSavedState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return { results: {}, activeQuiz: null };
+          const parsed = JSON.parse(raw);
+          return {
+            results: parsed.results || {},
+            activeQuiz: null
+          };
+        } catch (err) {
+          return { results: {}, activeQuiz: null };
+        }
+      }
+
+      function saveResults() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({ results: state.results }));
+        } catch (err) {
+          showToast('تعذر حفظ التقدم محلياً');
+        }
+      }
+
+      const saved = loadSavedState();
+      const state = {
+        results: saved.results,
+        view: 'menu', // 'menu' | 'quiz' | 'summary'
+        quizId: null,
+        questions: [],
+        currentIndex: 0,
+        selectedAnswers: {}, // questionId -> optionIndex
+        checkedQuestions: {}, // questionId -> boolean
+        shuffled: false
+      };
+
+      const mainContent = document.getElementById('mainContent');
+      const overallStats = document.getElementById('overallStats');
+      const overallProgressBar = document.getElementById('overallProgressBar');
+      const toastEl = document.getElementById('toast');
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.remove('hidden');
+        clearTimeout(showToast._timer);
+        showToast._timer = setTimeout(() => toastEl.classList.add('hidden'), 2600);
+      }
+
+      function shuffleArray(arr) {
+        const copy = arr.slice();
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+      }
+
+      function updateHeaderProgress() {
+        const completedCount = QUIZZES.filter(q => state.results[q.id]).length;
+        const pct = Math.round((completedCount / QUIZZES.length) * 100);
+        overallStats.textContent = `${completedCount} / ${QUIZZES.length} مكتمل`;
+        overallProgressBar.style.width = `${pct}%`;
+      }
+
+      function getQuizById(id) {
+        return QUIZZES.find(q => q.id === id) || QUIZZES[0];
+      }
+
+      function startQuiz(quizId, shuffle = false) {
+        const quiz = getQuizById(quizId);
+        state.quizId = quiz.id;
+        state.shuffled = shuffle;
+        state.questions = shuffle ? shuffleArray(quiz.questions) : quiz.questions.slice();
+        state.currentIndex = 0;
+        state.selectedAnswers = {};
+        state.checkedQuestions = {};
+        state.view = 'quiz';
+        render();
+      }
+
+      function renderMenu() {
+        updateHeaderProgress();
+        const totalQuestions = QUIZZES.reduce((acc, q) => acc + q.questions.length, 0);
+
+        const cardsHtml = QUIZZES.map((quiz, idx) => {
+          const res = state.results[quiz.id];
+          const badge = res
+            ? `<span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">أفضل نتيجة: ${res.score}/${res.total} (${res.pct}%)</span>`
+            : `<span class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700">لم يُنجز بعد</span>`;
+
+          return `
+            <article class="glass-card rounded-2xl p-5 flex flex-col justify-between shadow-lg hover:border-sky-400/50 transition">
+              <div>
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                  <span class="text-xs font-bold text-sky-300 bg-sky-500/10 px-2.5 py-1 rounded-lg border border-sky-400/20">
+                    الكويز ${idx + 1} • ${quiz.slides}
+                  </span>
+                  ${badge}
+                </div>
+                <h2 class="text-lg sm:text-xl font-extrabold text-white">${quiz.title}</h2>
+                <p class="text-xs text-sky-200/80 ltr-math text-right mt-1">${quiz.subtitle}</p>
+                <p class="text-sm text-slate-300 mt-3 leading-relaxed">${quiz.description}</p>
+              </div>
+              <div class="mt-5 pt-4 border-t border-slate-700/60 flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs text-slate-400 font-semibold">${quiz.questions.length} أسئلة</span>
+                <div class="flex items-center gap-2">
+                  <button data-start="${quiz.id}" data-shuffle="1" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-slate-200 transition">
+                    خلط الأسئلة
+                  </button>
+                  <button data-start="${quiz.id}" data-shuffle="0" class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs sm:text-sm font-extrabold transition">
+                    ابدأ الكويز
+                  </button>
+                </div>
+              </div>
+            </article>
+          `;
+        }).join('');
+
+        mainContent.innerHTML = `
+          <section class="mb-5 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-lg sm:text-xl font-bold text-white">اختر كويزاً للبدء</h2>
+              <p class="text-xs sm:text-sm text-slate-300">إجمالي الأسئلة المتاحة: ${totalQuestions} سؤالاً موزعة على 6 اختبارات.</p>
+            </div>
+          </section>
+          <section class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+            ${cardsHtml}
+          </section>
+        `;
+
+        mainContent.querySelectorAll('[data-start]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            startQuiz(btn.dataset.start, btn.dataset.shuffle === '1');
+          });
+        });
+      }
+
+      function computeCurrentScore() {
+        let correct = 0;
+        for (const q of state.questions) {
+          if (state.checkedQuestions[q.id] && state.selectedAnswers[q.id] === q.answer) {
+            correct++;
+          }
+        }
+        return correct;
+      }
+
+      function renderQuiz() {
+        const quiz = getQuizById(state.quizId);
+        const q = state.questions[state.currentIndex];
+        const total = state.questions.length;
+        const selected = state.selectedAnswers[q.id];
+        const isChecked = !!state.checkedQuestions[q.id];
+        const score = computeCurrentScore();
+        const progressPct = Math.round(((state.currentIndex + (isChecked ? 1 : 0)) / total) * 100);
+
+        const navButtons = state.questions.map((item, i) => {
+          const checked = !!state.checkedQuestions[item.id];
+          const isCorrect = checked && state.selectedAnswers[item.id] === item.answer;
+          const isCurrent = i === state.currentIndex;
+          let cls = 'bg-slate-800 text-slate-300 border-slate-700 hover:border-sky-400';
+          if (checked) {
+            cls = isCorrect
+              ? 'bg-emerald-500/25 text-emerald-200 border-emerald-400'
+              : 'bg-rose-500/25 text-rose-200 border-rose-400';
+          }
+          if (isCurrent) {
+            cls += ' ring-2 ring-sky-400';
+          }
+          return `<button data-nav="${i}" class="w-9 h-9 rounded-xl border text-xs font-extrabold transition ${cls}">${i + 1}</button>`;
+        }).join('');
+
+        const optionsHtml = q.options.map((opt, idx) => {
+          let cls = 'bg-slate-900/80 border-slate-700 text-slate-100 hover:border-sky-400';
+          if (isChecked) {
+            if (idx === q.answer) {
+              cls = 'bg-emerald-950/80 border-emerald-400 text-emerald-100';
+            } else if (idx === selected && idx !== q.answer) {
+              cls = 'bg-rose-950/80 border-rose-400 text-rose-100';
+            } else {
+              cls = 'bg-slate-900/50 border-slate-800 text-slate-400';
+            }
+          } else if (selected === idx) {
+            cls = 'bg-sky-950/70 border-sky-400 text-sky-100';
+          }
+
+          return `
+            <button data-opt="${idx}" ${isChecked ? 'disabled' : ''} class="option-btn w-full text-right p-4 rounded-xl border ${cls} flex items-start gap-3">
+              <span class="w-7 h-7 shrink-0 rounded-lg bg-slate-800 border border-slate-600 flex items-center justify-center text-xs font-bold">
+                ${['أ', 'ب', 'ج', 'د'][idx] || idx + 1}
+              </span>
+              <span class="text-sm sm:text-base font-semibold leading-relaxed">${opt}</span>
+            </button>
+          `;
+        }).join('');
+
+        let feedbackHtml = '';
+        if (isChecked) {
+          const ok = selected === q.answer;
+          feedbackHtml = `
+            <div class="mt-5 p-4 rounded-xl border ${ok ? 'bg-emerald-950/60 border-emerald-500/50 text-emerald-100' : 'bg-amber-950/60 border-amber-500/50 text-amber-100'}">
+              <div class="font-extrabold text-sm sm:text-base mb-1">
+                ${ok ? 'إجابة صحيحة!' : 'إجابة غير صحيحة — راجع الشرح'}
+              </div>
+              <p class="text-sm leading-relaxed">${q.explanation}</p>
+            </div>
+          `;
+        }
+
+        const allChecked = state.questions.every(item => state.checkedQuestions[item.id]);
+
+        mainContent.innerHTML = `
+          <section class="glass-card rounded-2xl p-5 sm:p-6 shadow-xl">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-slate-700/60">
+              <div>
+                <div class="text-xs text-sky-300 font-bold">${quiz.title} • ${q.slide}</div>
+                <h2 class="text-lg sm:text-xl font-extrabold text-white mt-0.5">
+                  السؤال ${state.currentIndex + 1} من ${total}
+                </h2>
+              </div>
+              <div class="flex items-center gap-3">
+                <div class="px-3.5 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-xs sm:text-sm font-bold text-emerald-300">
+                  الدرجة الحالية: ${score} / ${total}
+                </div>
+              </div>
+            </div>
+
+            <!-- Question Progress -->
+            <div class="mt-4">
+              <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+                <div class="h-full bg-sky-400 transition-all duration-300" style="width: ${progressPct}%"></div>
+              </div>
+              <div class="flex flex-wrap gap-2 mt-3" aria-label="متنقل الأسئلة">
+                ${navButtons}
+              </div>
+            </div>
+
+            <!-- Question Text -->
+            <div class="mt-6">
+              <p class="text-base sm:text-lg font-bold text-white leading-relaxed">${q.question}</p>
+              <div class="mt-4 space-y-3">
+                ${optionsHtml}
+              </div>
+              ${feedbackHtml}
+            </div>
+
+            <!-- Controls -->
+            <div class="mt-6 pt-4 border-t border-slate-700/60 flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-2">
+                <button id="prevBtn" ${state.currentIndex === 0 ? 'disabled' : ''} class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 border border-slate-600 text-sm font-bold transition">
+                  السابق
+                </button>
+                <button id="nextBtn" ${state.currentIndex === total - 1 ? 'disabled' : ''} class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 border border-slate-600 text-sm font-bold transition">
+                  التالي
+                </button>
+              </div>
+              <div class="flex items-center gap-2">
+                ${!isChecked ? `
+                  <button id="checkBtn" ${selected === undefined ? 'disabled' : ''} class="px-5 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 disabled:opacity-40 text-slate-950 text-sm font-extrabold transition">
+                    تحقق من الإجابة
+                  </button>
+                ` : ''}
+                ${allChecked ? `
+                  <button id="finishBtn" class="px-5 py-2.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-sm font-extrabold transition">
+                    عرض النتيجة النهائية
+                  </button>
+                ` : ''}
+              </div>
+            </div>
+          </section>
+        `;
+
+        mainContent.querySelectorAll('[data-opt]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.selectedAnswers[q.id] = Number(btn.dataset.opt);
+            renderQuiz();
+          });
+        });
+
+        mainContent.querySelectorAll('[data-nav]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.currentIndex = Number(btn.dataset.nav);
+            renderQuiz();
+          });
+        });
+
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const checkBtn = document.getElementById('checkBtn');
+        const finishBtn = document.getElementById('finishBtn');
+
+        if (prevBtn) prevBtn.addEventListener('click', () => { state.currentIndex--; renderQuiz(); });
+        if (nextBtn) nextBtn.addEventListener('click', () => { state.currentIndex++; renderQuiz(); });
+        if (checkBtn) {
+          checkBtn.addEventListener('click', () => {
+            state.checkedQuestions[q.id] = true;
+            renderQuiz();
+          });
+        }
+        if (finishBtn) {
+          finishBtn.addEventListener('click', () => {
+            const finalScore = computeCurrentScore();
+            const pct = Math.round((finalScore / total) * 100);
+            const prevBest = state.results[quiz.id];
+            if (!prevBest || finalScore >= prevBest.score) {
+              state.results[quiz.id] = { score: finalScore, total, pct };
+              saveResults();
+            }
+            state.view = 'summary';
+            render();
+          });
+        }
+      }
+
+      function renderSummary() {
+        updateHeaderProgress();
+        const quiz = getQuizById(state.quizId);
+        const total = state.questions.length;
+        const score = computeCurrentScore();
+        const pct = Math.round((score / total) * 100);
+
+        const wrongQuestions = state.questions.filter(q => state.selectedAnswers[q.id] !== q.answer);
+        const wrongHtml = wrongQuestions.length === 0
+          ? `<div class="p-4 rounded-xl bg-emerald-950/60 border border-emerald-500/40 text-emerald-200 text-sm font-bold">ممتاز! أجبت عن جميع الأسئلة بشكل صحيح.</div>`
+          : wrongQuestions.map((q, i) => {
+              const userAns = state.selectedAnswers[q.id];
+              return `
+                <div class="p-4 rounded-xl bg-slate-900/80 border border-rose-500/30 space-y-2">
+                  <div class="text-xs font-bold text-rose-300">${i + 1}. ${q.slide}</div>
+                  <p class="font-bold text-white text-sm sm:text-base">${q.question}</p>
+                  <p class="text-xs sm:text-sm text-rose-200">إجابتك: ${q.options[userAns] ?? 'لم تُجب'}</p>
+                  <p class="text-xs sm:text-sm text-emerald-300">الإجابة الصحيحة: ${q.options[q.answer]}</p>
+                  <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">${q.explanation}</p>
+                </div>
+              `;
+            }).join('');
+
+        mainContent.innerHTML = `
+          <section class="glass-card rounded-2xl p-6 shadow-xl space-y-6">
+            <div class="text-center py-4">
+              <div class="text-xs font-bold text-sky-300 mb-1">${quiz.title}</div>
+              <h2 class="text-2xl sm:text-3xl font-extrabold text-white">نتيجتك: ${score} من ${total} (${pct}%)</h2>
+              <p class="text-sm text-slate-300 mt-2">
+                ${pct >= 80 ? 'أداء ممتاز وإتقان واضح لمحتوى المحاضرة!' : pct >= 50 ? 'نتيجة جيدة، راجع الأسئلة غير الصحيحة لتعزيز الفهم.' : 'يُنصح بمراجعة الشرائح وإعادة المحاولة.'}
+              </p>
+              <div class="mt-5 flex flex-wrap justify-center gap-3 no-print">
+                <button id="retryBtn" class="px-5 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-sm font-extrabold transition">
+                  إعادة المحاولة
+                </button>
+                <button id="retryShuffleBtn" class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 text-sm font-bold transition">
+                  إعادة مع خلط الأسئلة
+                </button>
+                <button id="backMenuBtn" class="px-5 py-2.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-sm font-extrabold transition">
+                  العودة للقائمة
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <h3 class="text-lg font-extrabold text-white mb-3">مراجعة الأسئلة غير الصحيحة (${wrongQuestions.length})</h3>
+              <div class="space-y-3">
+                ${wrongHtml}
+              </div>
+            </div>
+          </section>
+        `;
+
+        document.getElementById('retryBtn').addEventListener('click', () => startQuiz(quiz.id, false));
+        document.getElementById('retryShuffleBtn').addEventListener('click', () => startQuiz(quiz.id, true));
+        document.getElementById('backMenuBtn').addEventListener('click', () => { state.view = 'menu'; render(); });
+      }
+
+      function render() {
+        if (state.view === 'quiz') renderQuiz();
+        else if (state.view === 'summary') renderSummary();
+        else renderMenu();
+      }
+
+      document.getElementById('homeBtn').addEventListener('click', () => {
+        state.view = 'menu';
+        render();
+      });
+
+      document.getElementById('resetAllBtn').addEventListener('click', () => {
+        state.results = {};
+        try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+        state.view = 'menu';
+        render();
+        showToast('تمت إعادة ضبط جميع النتائج المحفوظة');
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>
